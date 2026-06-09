@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Financial Analysior</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root{--brand:#1e40af}
+body{font-family:'Inter',system-ui,sans-serif;background:#f1f5f9;margin:0}
+.sidebar{width:230px;min-height:100vh;background:#0f172a;flex-shrink:0;position:sticky;top:0;height:100vh;overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:9px;padding:9px 14px;color:#94a3b8;cursor:pointer;font-size:13px;font-weight:500;border-radius:7px;margin:2px 8px;transition:all .15s}
+.nav-item:hover{background:#1e293b;color:#e2e8f0}
+.nav-item.active{background:#1e40af;color:#fff}
+.section{display:none}.section.active{display:block}
+.card{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.05);padding:20px;margin-bottom:16px}
+.card-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#64748b;margin-bottom:14px}
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:9999px;font-size:11px;font-weight:600}
+.badge-green{background:#dcfce7;color:#166534}.badge-blue{background:#dbeafe;color:#1e40af}
+.badge-yellow{background:#fef3c7;color:#92400e}.badge-red{background:#fee2e2;color:#991b1b}
+.badge-gray{background:#f1f5f9;color:#475569}.badge-purple{background:#ede9fe;color:#5b21b6}
+.inp{width:100%;padding:8px 12px;border:1px solid #e2e8f0;border-radius:8px;font-size:13px;outline:none;transition:border .15s;box-sizing:border-box}
+.inp:focus{border-color:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.1)}
+.btn{padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:all .15s;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:#1e40af;color:#fff}.btn-primary:hover{background:#1d4ed8}
+.btn-primary:disabled{background:#94a3b8;cursor:not-allowed}
+.btn-secondary{background:#f1f5f9;color:#475569;border:1px solid #e2e8f0}.btn-secondary:hover{background:#e2e8f0}
+.btn-success{background:#16a34a;color:#fff}.btn-success:hover{background:#15803d}
+.btn-danger{background:#dc2626;color:#fff}.btn-danger:hover{background:#b91c1c}
+.locale-card{border:2px solid #e2e8f0;border-radius:12px;padding:16px;cursor:pointer;transition:all .15s;text-align:center}
+.locale-card.selected{border-color:#1e40af;background:#eff6ff}
+.locale-card:hover{border-color:#93c5fd}
+.stat-card{background:#fff;border-radius:10px;padding:14px 16px;border:1px solid #e2e8f0}
+.rtable{width:100%;border-collapse:collapse;font-size:13px}
+.rtable th{background:#f8fafc;font-size:11px;font-weight:600;text-transform:uppercase;color:#64748b;padding:8px 12px;text-align:left;border-bottom:1px solid #e2e8f0;white-space:nowrap}
+.rtable td{padding:8px 12px;border-bottom:1px solid #f1f5f9}
+.rtable tr:last-child td{border-bottom:none}
+.rtable tr:hover td{background:#f8fafc}
+.val-good{color:#16a34a;font-weight:700}.val-warn{color:#d97706;font-weight:700}
+.val-bad{color:#dc2626;font-weight:700}.val-n{color:#1e293b;font-weight:600}
+.toast{position:fixed;bottom:24px;right:24px;z-index:9999;padding:12px 20px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:0 4px 16px rgba(0,0,0,.15);animation:slideIn .3s ease;max-width:320px}
+.toast-success{background:#16a34a;color:#fff}.toast-error{background:#dc2626;color:#fff}.toast-info{background:#1e40af;color:#fff}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+.spin{border:3px solid #e2e8f0;border-top-color:#1e40af;border-radius:50%;width:18px;height:18px;animation:rot .8s linear infinite;display:inline-block;vertical-align:middle}
+@keyframes rot{to{transform:rotate(360deg)}}
+.tab-btn{padding:9px 16px;font-size:12px;font-weight:600;border:none;background:transparent;color:#64748b;cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap}
+.tab-btn.active{color:#1e40af;border-bottom-color:#1e40af}
+.tab-content{display:none}.tab-content.active{display:block}
+.dtable{width:100%;border-collapse:collapse;font-size:12px}
+.dtable th{background:#f8fafc;padding:7px 8px;border:1px solid #e2e8f0;font-size:11px;font-weight:600;color:#475569;white-space:nowrap;text-align:right}
+.dtable th:first-child{text-align:left;min-width:200px}
+.dtable td{padding:4px 6px;border:1px solid #e2e8f0}
+.dtable td:first-child{text-align:left}
+.dtable td input{width:100%;border:none;outline:none;background:transparent;font-size:12px;text-align:right;padding:2px 4px}
+.dtable td:first-child input{text-align:left}
+.dtable td input:focus{background:#eff6ff;border-radius:3px}
+.progress-bar{height:8px;border-radius:4px;background:#e2e8f0;overflow:hidden}
+.progress-fill{height:100%;border-radius:4px;transition:width .5s ease}
+.anomaly-card{border-left:4px solid;padding:16px;border-radius:0 10px 10px 0;background:#fff;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.anomaly-high{border-left-color:#dc2626}.anomaly-medium{border-left-color:#d97706}
+select.inp{background-image:url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");background-position:right 8px center;background-repeat:no-repeat;background-size:16px;padding-right:32px;appearance:none}
+</style>
+</head>
+<body>
+<div class="flex" style="min-height:100vh">
+
+<!-- Sidebar -->
+<div class="sidebar flex flex-col">
+  <div class="p-4" style="border-bottom:1px solid #1e293b">
+    <div class="text-white font-bold text-sm">Financial Analysior</div>
+    <div class="text-slate-500 text-xs mt-0.5">Credit Analysis Platform v1.0</div>
+  </div>
+  <nav class="flex-1 py-3" id="sideNav">
+    <div class="nav-item active" data-sec="setup">⚙️ Setup</div>
+    <div class="nav-item" data-sec="input">📥 Data Input</div>
+    <div class="nav-item" data-sec="mapping">🗂 Account Mapping</div>
+    <div class="nav-item" data-sec="analysis">📊 Financial Analysis</div>
+    <div class="nav-item" data-sec="anomaly">🚨 Anomaly Alerts</div>
+    <div class="nav-item" data-sec="forecast">🔮 Forecast</div>
+    <div class="nav-item" data-sec="rating">🏆 Rating &amp; Output</div>
+    <div class="nav-item" data-sec="custom">🛠 Custom Indicators</div>
+  </nav>
+  <div class="p-3" style="border-top:1px solid #1e293b">
+    <a href="/" style="color:#64748b;font-size:12px;text-decoration:none;display:flex;align-items:center;gap:6px">← Document Intelligence</a>
+  </div>
+</div>
+
+<!-- Main -->
+<div class="flex-1 flex flex-col" style="min-width:0">
+  <!-- Header -->
+  <div style="background:linear-gradient(135deg,#1e3a8a,#1e40af);color:#fff;padding:12px 24px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 8px rgba(0,0,0,.2)">
+    <div class="flex-1">
+      <div style="font-weight:700;font-size:17px">Financial Analysior</div>
+      <div style="font-size:11px;color:#93c5fd">企业财务分析插件 · Credit Analysis Plugin</div>
+    </div>
+    <div id="caseLabel" style="font-family:monospace;font-size:11px;color:#93c5fd"></div>
+    <div id="llmBadge" class="badge badge-gray">LLM: Not configured</div>
+  </div>
+
+  <div class="flex-1 p-6 overflow-auto">
+
+<!-- ══ SETUP ══════════════════════════════════════════════════════════ -->
+<div id="sec-setup" class="section active">
+  <h2 class="text-xl font-bold text-slate-800 mb-4">Setup</h2>
+  <!-- LLM -->
+  <div class="card">
+    <div class="card-title">🤖 AI Model Configuration</div>
+    <div class="grid grid-cols-2 gap-6">
+      <div>
+        <div class="text-sm font-semibold text-slate-700 mb-2">Provider</div>
+        <div class="flex gap-3 mb-4">
+          <label id="lbl-openai" class="flex items-center gap-2 cursor-pointer p-3 rounded-lg flex-1" style="border:2px solid #1e40af;background:#eff6ff" onclick="selProvider('openai')">
+            <input type="radio" name="prov" value="openai" checked class="accent-blue-600">
+            <div><div class="font-semibold text-sm">OpenAI</div><div class="text-xs text-slate-500">GPT-4o, GPT-4o-mini</div></div>
+          </label>
+          <label id="lbl-anthropic" class="flex items-center gap-2 cursor-pointer p-3 rounded-lg flex-1" style="border:2px solid #e2e8f0" onclick="selProvider('anthropic')">
+            <input type="radio" name="prov" value="anthropic" class="accent-blue-600">
+            <div><div class="font-semibold text-sm">Anthropic</div><div class="text-xs text-slate-500">claude-sonnet-4-6</div></div>
+          </label>
+        </div>
+        <div class="text-sm font-semibold text-slate-700 mb-1">API Key</div>
+        <input type="password" id="llmKey" class="inp mb-3" placeholder="sk-... or sk-ant-...">
+        <div class="text-sm font-semibold text-slate-700 mb-1">Model <span class="text-slate-400 font-normal">(optional, leave blank for default)</span></div>
+        <input type="text" id="llmModel" class="inp" placeholder="gpt-4o">
+      </div>
+      <div class="flex flex-col gap-3">
+        <div class="bg-slate-50 rounded-xl p-4 text-sm flex-1">
+          <div class="font-semibold mb-2 text-slate-700">AI is used for:</div>
+          <ul class="text-xs text-slate-600 space-y-1.5">
+            <li>✦ Account name semantic mapping (LLM fallback)</li>
+            <li>✦ Anomaly explanation & analyst questions</li>
+            <li>✦ Custom indicator natural language parsing</li>
+            <li>✦ Forecast narrative & covenant suggestions</li>
+          </ul>
+          <div class="mt-3 p-2 bg-green-50 rounded text-xs text-green-700">✓ All financial calculations are 100% deterministic code — zero LLM.</div>
+        </div>
+        <button class="btn btn-primary" onclick="saveLLM()">
+          <span id="llmTxt">Save &amp; Test Connection</span>
+          <span id="llmSpin" class="spin" style="display:none"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+  <!-- Locale -->
+  <div class="card">
+    <div class="card-title">🌏 Market &amp; Locale</div>
+    <div class="grid grid-cols-4 gap-3 mb-4">
+      <div class="locale-card selected" id="loc-tw" onclick="selLocale('tw')"><div style="font-size:32px">🇹🇼</div><div class="font-bold text-sm mt-1">台灣</div><div class="text-xs text-slate-500">IFRS · TWD</div></div>
+      <div class="locale-card" id="loc-hk" onclick="selLocale('hk')"><div style="font-size:32px">🇭🇰</div><div class="font-bold text-sm mt-1">香港</div><div class="text-xs text-slate-500">HKFRS · HKD</div></div>
+      <div class="locale-card" id="loc-cn" onclick="selLocale('cn')"><div style="font-size:32px">🇨🇳</div><div class="font-bold text-sm mt-1">中国大陆</div><div class="text-xs text-slate-500">CAS · CNY</div></div>
+      <div class="locale-card" id="loc-sg" onclick="selLocale('sg')"><div style="font-size:32px">🇸🇬</div><div class="font-bold text-sm mt-1">新加坡</div><div class="text-xs text-slate-500">SFRS · SGD</div></div>
+    </div>
+    <div class="grid grid-cols-4 gap-3">
+      <div><div class="text-sm font-semibold text-slate-700 mb-1">Language</div>
+        <select id="langSel" class="inp select"></select></div>
+      <div><div class="text-sm font-semibold text-slate-700 mb-1">Accounting Standard</div>
+        <select id="stdSel" class="inp select"></select></div>
+      <div><div class="text-sm font-semibold text-slate-700 mb-1">Company Name</div>
+        <input type="text" id="companyName" class="inp" value="台灣精密科技股份有限公司"></div>
+      <div><div class="text-sm font-semibold text-slate-700 mb-1">Industry</div>
+        <input type="text" id="industryInp" class="inp" value="Manufacturing"></div>
+    </div>
+  </div>
+  <button class="btn btn-primary px-8 py-3 text-sm" onclick="goSec('input')">Continue to Data Input →</button>
+</div>
+
+<!-- ══ INPUT ══════════════════════════════════════════════════════════ -->
+<div id="sec-input" class="section">
+  <div class="flex items-center justify-between mb-4">
+    <h2 class="text-xl font-bold text-slate-800">Financial Data Input</h2>
+    <div class="flex gap-2">
+      <button class="btn btn-secondary text-xs" onclick="loadSample()">🔄 Load Sample Data</button>
+      <button class="btn btn-secondary text-xs" onclick="showJSONModal()">📋 Import JSON</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="flex items-center gap-3 flex-wrap">
+      <div class="text-xs font-bold text-slate-500 uppercase">Periods:</div>
+      <div id="periodTags" class="flex gap-2 flex-wrap flex-1"></div>
+      <button class="btn btn-secondary text-xs" onclick="addPeriod()">+ Add Period</button>
+    </div>
+  </div>
+  <div class="bg-white rounded-xl shadow-sm overflow-hidden mb-4">
+    <div class="border-b border-slate-100 flex overflow-x-auto">
+      <button class="tab-btn active" onclick="showInputTab('income','tab-income')" id="tab-income">📈 Income Statement</button>
+      <button class="tab-btn" onclick="showInputTab('balance','tab-balance')" id="tab-balance">⚖️ Balance Sheet</button>
+      <button class="tab-btn" onclick="showInputTab('cashflow','tab-cashflow')" id="tab-cashflow">💰 Cash Flow</button>
+    </div>
+    <div class="p-4">
+      <div id="tab-income-c" class="tab-content active"><div class="overflow-x-auto"><table class="dtable" id="incTbl"></table></div><button class="btn btn-secondary text-xs mt-2" onclick="addRow('income')">+ Add Row</button></div>
+      <div id="tab-balance-c" class="tab-content"><div class="overflow-x-auto"><table class="dtable" id="balTbl"></table></div><button class="btn btn-secondary text-xs mt-2" onclick="addRow('balance')">+ Add Row</button></div>
+      <div id="tab-cashflow-c" class="tab-content"><div class="overflow-x-auto"><table class="dtable" id="cfTbl"></table></div><button class="btn btn-secondary text-xs mt-2" onclick="addRow('cashflow')">+ Add Row</button></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="grid grid-cols-3 gap-4">
+      <div><div class="text-sm font-semibold text-slate-700 mb-1">Industry Code</div><input type="text" id="indCode" class="inp" value="C2610" placeholder="e.g. C2610"></div>
+      <div class="flex items-end pb-1">
+        <label class="flex items-center gap-2 text-sm font-semibold text-slate-700 cursor-pointer">
+          <input type="checkbox" id="preMapped" class="accent-blue-600">
+          <span>Data already uses standard codes</span>
+        </label>
+      </div>
+      <div class="flex items-end pb-1">
+        <label class="flex items-center gap-2 text-sm font-semibold text-slate-700 cursor-pointer">
+          <input type="checkbox" id="inclForecast" class="accent-blue-600">
+          <span>Include Term Loan Forecast</span>
+        </label>
+      </div>
+    </div>
+  </div>
+  <button class="btn btn-primary w-full py-3 text-base" onclick="runAnalysis()" id="runBtn">
+    <span id="runTxt">🚀 Run Full Analysis</span>
+    <span id="runSpin" class="spin" style="display:none"></span>
+  </button>
+  <div id="runProg" style="display:none;margin-top:12px">
+    <div class="text-sm text-slate-500 mb-1" id="runProgTxt">Analyzing...</div>
+    <div class="progress-bar"><div class="progress-fill bg-blue-600" id="runProgBar" style="width:0%"></div></div>
+  </div>
+</div>
+
+<!-- ══ MAPPING ════════════════════════════════════════════════════════ -->
+<div id="sec-mapping" class="section">
+  <h2 class="text-xl font-bold text-slate-800 mb-4">Account Mapping</h2>
+  <div id="mapStats" class="grid grid-cols-5 gap-3 mb-4"></div>
+  <div class="card">
+    <div class="flex items-center justify-between mb-3">
+      <div class="card-title mb-0">Mapping Details</div>
+      <div class="flex gap-2">
+        <button class="btn btn-secondary text-xs" onclick="filterMap('all')">All</button>
+        <button class="btn btn-secondary text-xs" onclick="filterMap('pending_review')">⚠ Needs Review</button>
+        <button class="btn btn-secondary text-xs" onclick="filterMap('unmapped')">✗ Unmapped</button>
+      </div>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="rtable" id="mapTbl">
+        <thead><tr><th>Raw Account</th><th>Period</th><th>Mapped To</th><th>Confidence</th><th>Method</th><th>Status</th><th>Override</th></tr></thead>
+        <tbody id="mapBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ANALYSIS ═══════════════════════════════════════════════════════ -->
+<div id="sec-analysis" class="section">
+  <h2 class="text-xl font-bold text-slate-800 mb-4">Financial Ratios</h2>
+  <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+    <div class="border-b border-slate-100 flex overflow-x-auto" id="ratioTabRow"></div>
+    <div class="p-4" id="ratioContent">
+      <div class="text-center text-slate-400 py-12">Run analysis to see financial ratios</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ANOMALY ════════════════════════════════════════════════════════ -->
+<div id="sec-anomaly" class="section">
+  <h2 class="text-xl font-bold text-slate-800 mb-4">Anomaly Detection</h2>
+  <div id="anomalyContent"><div class="text-center text-slate-400 py-12">Run analysis to detect anomalies</div></div>
+</div>
+
+<!-- ══ FORECAST ═══════════════════════════════════════════════════════ -->
+<div id="sec-forecast" class="section">
+  <h2 class="text-xl font-bold text-slate-800 mb-4">Financial Forecast &amp; Sensitivity Analysis</h2>
+  <div class="card">
+    <div class="card-title">💳 Term Loan Structure</div>
+    <div class="grid grid-cols-3 gap-4 mb-4">
+      <div><div class="text-sm font-semibold text-slate-700 mb-1">Loan Amount</div><input type="number" id="loanAmt" class="inp" value="50000000"></div>
+      <div><div class="text-sm font-semibold text-slate-700 mb-1">Interest Rate (%)</div><input type="number" id="loanRate" class="inp" value="3.5" step="0.1"></div>
+      <div><div class="text-sm font-semibold text-slate-700 mb-1">Tenor (years)</div><input type="number" id="loanTenor" class="inp" value="5" min="1" max="20"></div>
+      <div><div class="text-sm font-semibold text-slate-700 mb-1">Repayment Type</div>
+        <select id="repayType" class="inp select">
+          <option value="equal_principal">等額本金 Equal Principal</option>
+          <option value="annuity">等額本息 Annuity</option>
+          <option value="bullet">到期還本 Bullet</option>
+        </select>
+      </div>
+      <div><div class="text-sm font-semibold text-slate-700 mb-1">Grace Period (months)</div><input type="number" id="graceMo" class="inp" value="0" min="0"></div>
+      <div><div class="text-sm font-semibold text-slate-700 mb-1">Forecast Years</div><input type="number" id="fcYears" class="inp" value="5" min="1" max="15"></div>
+    </div>
+    <button class="btn btn-primary" onclick="runForecast()" id="fcBtn">
+      <span id="fcTxt">🔮 Build Forecast</span><span id="fcSpin" class="spin" style="display:none"></span>
+    </button>
+  </div>
+  <div id="fcResults" style="display:none">
+    <!-- Repayment Schedule -->
+    <div class="card" id="repayCard">
+      <div class="card-title">📋 Repayment Schedule</div>
+      <div class="overflow-x-auto"><table class="rtable" id="repayTbl">
+        <thead><tr><th>Year</th><th class="text-right">Opening</th><th class="text-right">Principal</th><th class="text-right">Interest</th><th class="text-right">Total Payment</th><th class="text-right">Closing</th></tr></thead>
+        <tbody id="repayBody"></tbody>
+      </table></div>
+    </div>
+    <!-- Assumptions -->
+    <div class="card" id="assCard">
+      <div class="card-title">⚙️ Assumptions Panel <span class="text-slate-400 font-normal normal-case text-xs ml-2">Edit override values and click Recalculate</span></div>
+      <div id="assContent"></div>
+      <button class="btn btn-primary mt-4 text-sm" onclick="rerunForecast()">↻ Apply Overrides &amp; Recalculate</button>
+    </div>
+    <!-- DSCR Chart -->
+    <div class="card">
+      <div class="card-title">📈 DSCR Forecast Curve</div>
+      <div style="height:300px"><canvas id="dscrChart"></canvas></div>
+      <div class="overflow-x-auto mt-4"><table class="rtable" id="dscrTbl">
+        <thead><tr><th>Year</th><th class="text-right">Base DSCR</th><th>Status</th><th class="text-right">Stress DSCR</th><th>Status</th><th class="text-right">Extreme DSCR</th><th>Status</th></tr></thead>
+        <tbody id="dscrBody"></tbody>
+      </table></div>
+    </div>
+    <!-- Tornado -->
+    <div class="card" id="tornadoCard">
+      <div class="card-title">🌪️ Sensitivity Analysis — Tornado Chart</div>
+      <div class="text-xs text-slate-500 mb-3">Impact of ±change in each variable on minimum DSCR (base case held constant)</div>
+      <div style="height:280px"><canvas id="tornadoChart"></canvas></div>
+    </div>
+    <!-- Heatmap -->
+    <div class="card" id="hmCard">
+      <div class="card-title">🔥 Two-Variable Heat Map — Revenue Growth × Gross Margin → Min DSCR</div>
+      <div id="hmContent"></div>
+    </div>
+    <!-- LLM Narrative -->
+    <div class="card" id="narrativeCard" style="display:none">
+      <div class="card-title">📝 AI Forecast Narrative</div>
+      <div id="narrativeContent"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ RATING ═════════════════════════════════════════════════════════ -->
+<div id="sec-rating" class="section">
+  <h2 class="text-xl font-bold text-slate-800 mb-4">Rating &amp; Output</h2>
+  <div id="ratingContent"><div class="text-center text-slate-400 py-12">Run analysis to generate rating</div></div>
+</div>
+
+<!-- ══ CUSTOM ═════════════════════════════════════════════════════════ -->
+<div id="sec-custom" class="section">
+  <h2 class="text-xl font-bold text-slate-800 mb-4">Custom Indicators</h2>
+  <div class="bg-white rounded-xl shadow-sm overflow-hidden mb-4">
+    <div class="border-b border-slate-100 flex">
+      <button class="tab-btn active" onclick="showCTab('manage')" id="ctab-manage">📋 Manage</button>
+      <button class="tab-btn" onclick="showCTab('nl')" id="ctab-nl">🤖 Natural Language</button>
+      <button class="tab-btn" onclick="showCTab('excel')" id="ctab-excel">📊 Excel Upload</button>
+      <button class="tab-btn" onclick="showCTab('manual')" id="ctab-manual">✏️ Manual Entry</button>
+    </div>
+    <div class="p-4">
+      <div id="ctab-manage-c" class="tab-content active">
+        <button class="btn btn-secondary text-xs mb-3" onclick="loadCI()">↻ Refresh</button>
+        <table class="rtable"><thead><tr><th>Code</th><th>Name EN</th><th>Formula</th><th>Unit</th><th>Direction</th><th>Locale</th><th>Actions</th></tr></thead>
+        <tbody id="ciBody"></tbody></table>
+      </div>
+      <div id="ctab-nl-c" class="tab-content">
+        <div class="text-sm font-semibold text-slate-700 mb-2">Describe your indicator in plain language (Chinese or English)</div>
+        <textarea id="nlInput" class="inp mb-3" rows="4" placeholder='例如："我需要一个指标叫核心负债覆盖率，计算方式是经营现金流除以短期借款加上一年内到期的长期借款"'></textarea>
+        <button class="btn btn-primary mb-4" onclick="parseNL()">
+          <span id="nlTxt">🤖 Parse with AI</span><span id="nlSpin" class="spin" style="display:none"></span>
+        </button>
+        <div id="nlResult" style="display:none"></div>
+      </div>
+      <div id="ctab-excel-c" class="tab-content">
+        <div class="bg-blue-50 rounded-xl p-4 mb-4">
+          <div class="font-semibold text-blue-800 text-sm mb-1">Excel Template Format</div>
+          <div class="text-blue-700 text-xs space-y-1">
+            <div>Required columns: indicator_code, indicator_name_zh, indicator_name_en, formula, unit, direction</div>
+            <div>Formula uses standard codes: REVENUE, COGS, OPERATING_CASH_FLOW, SHORT_TERM_DEBT, etc.</div>
+            <div>Example formula: <code>=OPERATING_CASH_FLOW/(SHORT_TERM_DEBT+CURRENT_PORTION_LTD)</code></div>
+          </div>
+          <a href="/plugins/financial-analysior/indicators/template" class="btn btn-secondary text-xs mt-3 inline-flex">⬇ Download Template</a>
+        </div>
+        <div class="text-sm font-semibold text-slate-700 mb-1">Upload Excel File (.xlsx)</div>
+        <input type="file" id="xlUpload" accept=".xlsx,.xls" class="inp mb-3">
+        <div class="flex gap-2">
+          <select id="xlScope" class="inp" style="width:auto">
+            <option value="global">Global (all tenants)</option>
+            <option value="tenant">Tenant-specific</option>
+          </select>
+          <button class="btn btn-primary" onclick="uploadXL()">Upload &amp; Import</button>
+        </div>
+      </div>
+      <div id="ctab-manual-c" class="tab-content">
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <div class="text-sm font-semibold text-slate-700 mb-1">Indicator Code *</div>
+            <input type="text" id="ci_code" class="inp mb-3" placeholder="CORE_DEBT_COVERAGE">
+            <div class="text-sm font-semibold text-slate-700 mb-1">Chinese Name</div>
+            <input type="text" id="ci_zh" class="inp mb-3" placeholder="核心负债覆盖率">
+            <div class="text-sm font-semibold text-slate-700 mb-1">English Name</div>
+            <input type="text" id="ci_en" class="inp mb-3" placeholder="Core Debt Coverage">
+            <div class="text-sm font-semibold text-slate-700 mb-1">Formula * <span class="text-slate-400 font-normal">(use standard account codes)</span></div>
+            <input type="text" id="ci_formula" class="inp mb-3" placeholder="OPERATING_CASH_FLOW / (SHORT_TERM_DEBT + CURRENT_PORTION_LTD)">
+          </div>
+          <div>
+            <div class="text-sm font-semibold text-slate-700 mb-1">Unit</div>
+            <select id="ci_unit" class="inp select mb-3"><option value="x">x (multiple)</option><option value="%">%</option><option value="days">days</option><option value="currency">currency</option></select>
+            <div class="text-sm font-semibold text-slate-700 mb-1">Direction</div>
+            <select id="ci_dir" class="inp select mb-3"><option value="higher_better">↑ Higher is Better</option><option value="lower_better">↓ Lower is Better</option></select>
+            <div class="text-sm font-semibold text-slate-700 mb-1">Warning Threshold</div>
+            <input type="text" id="ci_thresh" class="inp mb-3" placeholder="e.g. &lt;1.0">
+            <div class="text-sm font-semibold text-slate-700 mb-1">Applicable Markets</div>
+            <select id="ci_locale" class="inp select mb-3"><option value="all">All Markets</option><option value="tw">Taiwan</option><option value="hk">Hong Kong</option><option value="cn">China Mainland</option><option value="sg">Singapore</option></select>
+          </div>
+        </div>
+        <div class="text-sm font-semibold text-slate-700 mb-1">Notes</div>
+        <input type="text" id="ci_notes" class="inp mb-4" placeholder="Optional notes or references">
+        <button class="btn btn-primary" onclick="saveCI()">Save Indicator</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+  </div><!-- /p-6 -->
+</div><!-- /main -->
+</div><!-- /flex -->
+
+<!-- JSON Modal -->
+<div id="jsonModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:50;display:none;align-items:center;justify-content:center">
+  <div class="bg-white rounded-xl p-6 w-full max-w-2xl mx-4">
+    <div class="flex items-center justify-between mb-4">
+      <div class="font-bold text-lg">Import Financial Data (JSON)</div>
+      <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">×</button>
+    </div>
+    <div class="text-xs text-slate-500 mb-2">Format: {"FY2024": {"REVENUE": 486000000, "COGS": 325000000, ...}} — use standard codes if checkbox checked</div>
+    <textarea id="jsonInput" class="inp mb-4" rows="10" placeholder='{"FY2023": {...}, "FY2024": {...}}'></textarea>
+    <div class="flex gap-2">
+      <button class="btn btn-primary" onclick="applyJSON()">Import</button>
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+const FA = {
+  locale: 'tw', provider: 'openai',
+  caseId: 'FA-' + Math.random().toString(36).substr(2,8).toUpperCase(),
+  periods: ['FY2022','FY2023','FY2024'],
+  result: null, fcResult: null,
+  curRatioTab: 'debt_service',
+  dscrChart: null, tornadoChart: null,
+  tableData: {
+    income: [
+      ['Revenue / 營業收入',420e6,468e6,486e6],
+      ['COGS / 銷貨成本',285e6,310e6,325e6],
+      ['Gross Profit / 毛利',135e6,158e6,161e6],
+      ['Selling Expense / 銷售費用',21e6,24e6,26e6],
+      ['GA Expense / 管理費用',18e6,21e6,22e6],
+      ['Depreciation & Amortization',12e6,14e6,15e6],
+      ['EBIT / 營業利益',42e6,51e6,48e6],
+      ['Interest Expense / 利息費用',7e6,8e6,9e6],
+      ['EBT / 稅前淨利',35e6,43e6,39e6],
+      ['Income Tax / 所得稅',7e6,8e6,8e6],
+      ['Net Income / 本期淨利',28e6,35e6,31e6],
+    ],
+    balance: [
+      ['Cash / 現金',45e6,52e6,48e6],
+      ['Accounts Receivable / 應收帳款',68e6,78e6,92e6],
+      ['Notes Receivable / 應收票據',12e6,14e6,16e6],
+      ['Inventory / 存貨',55e6,62e6,75e6],
+      ['Current Assets / 流動資產',195e6,225e6,248e6],
+      ['Fixed Assets / 固定資產',145e6,155e6,162e6],
+      ['Total Assets / 總資產',380e6,425e6,458e6],
+      ['Accounts Payable / 應付帳款',42e6,48e6,52e6],
+      ['Short-term Debt / 短期借款',65e6,70e6,75e6],
+      ['Current Liabilities / 流動負債',138e6,152e6,165e6],
+      ['Long-term Debt / 長期借款',80e6,88e6,92e6],
+      ['Current Portion LTD / 一年內到期長期負債',15e6,18e6,20e6],
+      ['Total Liabilities / 總負債',238e6,265e6,295e6],
+      ['Total Equity / 股東權益',142e6,160e6,163e6],
+    ],
+    cashflow: [
+      ['Operating Cash Flow / 營業活動現金流量',38e6,44e6,31e6],
+      ['Investing Cash Flow / 投資活動現金流量',-18e6,-22e6,-25e6],
+      ['Financing Cash Flow / 籌資活動現金流量',-12e6,-15e6,-18e6],
+      ['CAPEX / 資本支出',18e6,22e6,25e6],
+    ]
+  }
+};
+
+const LOCALE_CFG = {
+  tw:{langs:['zh-tw','en'],stds:['IFRS','ASME'],sym:'NT$'},
+  hk:{langs:['en','zh-hk'],stds:['HKFRS','HKFRS-PE'],sym:'HK$'},
+  cn:{langs:['zh-cn','en'],stds:['CAS','小企业准则'],sym:'¥'},
+  sg:{langs:['en'],stds:['SFRS','SFRS-SE'],sym:'S$'}
+};
+
+const STD_CODES = ['REVENUE','COGS','GROSS_PROFIT','EBIT','EBT','NET_INCOME','CASH','ACCOUNTS_RECEIVABLE','NOTES_RECEIVABLE','INVENTORY','CURRENT_ASSETS','FIXED_ASSETS','TOTAL_ASSETS','ACCOUNTS_PAYABLE','NOTES_PAYABLE','SHORT_TERM_DEBT','CURRENT_LIABILITIES','LONG_TERM_DEBT','CURRENT_PORTION_LTD','TOTAL_LIABILITIES','TOTAL_EQUITY','DEPRECIATION_AMORTIZATION','INTEREST_EXPENSE','FINANCE_COST','INCOME_TAX','OPERATING_CASH_FLOW','INVESTING_CASH_FLOW','FINANCING_CASH_FLOW','CAPEX','INTANGIBLE_ASSETS','GOODWILL','SELLING_EXPENSE','GA_EXPENSE','RD_EXPENSE','LEASE_LIABILITY','INVESTMENT_INCOME','NON_OPERATING_INCOME','NON_OPERATING_EXPENSE','TRADE_FINANCE'];
+
+document.getElementById('caseLabel').textContent = 'Case: ' + FA.caseId;
+
+// ═══════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════
+document.getElementById('sideNav').addEventListener('click', e => {
+  const item = e.target.closest('[data-sec]');
+  if (item) goSec(item.dataset.sec);
+});
+
+function goSec(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('[data-sec]').forEach(n => n.classList.remove('active'));
+  const s = document.getElementById('sec-' + name);
+  if (s) s.classList.add('active');
+  document.querySelector(`[data-sec="${name}"]`)?.classList.add('active');
+  if (name === 'custom') loadCI();
+}
+
+// ═══════════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════════
+function toast(msg, type='info') {
+  const t = document.createElement('div');
+  t.className = 'toast toast-' + type;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function fmtN(n) {
+  if (n==null) return '—';
+  const a=Math.abs(n), sg=n<0?'-':'';
+  if (a>=1e8) return sg+(a/1e8).toFixed(1)+'億';
+  if (a>=1e6) return sg+(a/1e6).toFixed(1)+'M';
+  if (a>=1e3) return sg+(a/1e3).toFixed(0)+'K';
+  return sg+a.toFixed(0);
+}
+
+function fmtV(v, fmt) {
+  if (v==null||v===undefined) return '—';
+  if (typeof v==='string') {
+    const tr = {improving:'↑ Improving',deteriorating:'↓ Deteriorating',stable:'→ Stable'};
+    return tr[v]||v;
+  }
+  if (fmt==='x') return v.toFixed(2)+'x';
+  if (fmt==='%') return v.toFixed(1)+'%';
+  if (fmt==='days') return v.toFixed(0)+'d';
+  if (fmt==='currency') return fmtN(v);
+  return v.toFixed(2);
+}
+
+// ═══════════════════════════════════════════════════════
+// SETUP SECTION
+// ═══════════════════════════════════════════════════════
+function selProvider(p) {
+  FA.provider = p;
+  document.querySelector('input[name="prov"][value="'+p+'"]').checked = true;
+  document.getElementById('lbl-openai').style.borderColor = p==='openai'?'#1e40af':'#e2e8f0';
+  document.getElementById('lbl-openai').style.background = p==='openai'?'#eff6ff':'#fff';
+  document.getElementById('lbl-anthropic').style.borderColor = p==='anthropic'?'#1e40af':'#e2e8f0';
+  document.getElementById('lbl-anthropic').style.background = p==='anthropic'?'#eff6ff':'#fff';
+  document.getElementById('llmModel').placeholder = p==='anthropic'?'claude-sonnet-4-6':'gpt-4o';
+}
+
+function selLocale(loc) {
+  FA.locale = loc;
+  document.querySelectorAll('.locale-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('loc-' + loc).classList.add('selected');
+  const cfg = LOCALE_CFG[loc];
+  document.getElementById('langSel').innerHTML = cfg.langs.map(l=>`<option value="${l}">${l}</option>`).join('');
+  document.getElementById('stdSel').innerHTML = cfg.stds.map(s=>`<option value="${s}">${s}</option>`).join('');
+}
+
+async function saveLLM() {
+  const key = document.getElementById('llmKey').value.trim();
+  const model = document.getElementById('llmModel').value.trim();
+  if (!key) { toast('Enter an API key first', 'error'); return; }
+  const txt = document.getElementById('llmTxt');
+  const spin = document.getElementById('llmSpin');
+  txt.textContent = 'Testing...'; spin.style.display='inline-block';
+  try {
+    const res = await fetch('/plugins/financial-analysior/config/llm', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({provider:FA.provider, api_key:key, model:model||null})
+    });
+    if (res.ok) {
+      toast('LLM configured ✓', 'success');
+      document.getElementById('llmBadge').className='badge badge-green';
+      document.getElementById('llmBadge').textContent='LLM: '+FA.provider;
+    } else {
+      const e=await res.json(); toast('Error: '+(e.detail||'unknown'), 'error');
+    }
+  } catch(e) { toast('Connection error: '+e.message, 'error'); }
+  finally { txt.textContent='Save & Test Connection'; spin.style.display='none'; }
+}
+
+// init locale
+selLocale('tw');
+
+// ═══════════════════════════════════════════════════════
+// INPUT TABLES
+// ═══════════════════════════════════════════════════════
+function renderPeriodTags() {
+  document.getElementById('periodTags').innerHTML = FA.periods.map((p,i) =>
+    `<span style="background:#dbeafe;color:#1e40af;font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px;display:inline-flex;align-items:center;gap:6px">
+      ${p} <button onclick="rmPeriod(${i})" style="background:none;border:none;cursor:pointer;color:#1e40af;font-weight:700;font-size:14px;line-height:1;padding:0">×</button>
+    </span>`).join('');
+}
+
+function addPeriod() {
+  const p = prompt('Period name (e.g. FY2025):');
+  if (p && !FA.periods.includes(p)) {
+    FA.periods.push(p);
+    ['income','balance','cashflow'].forEach(k => FA.tableData[k].forEach(r => r.push(0)));
+    renderPeriodTags(); renderAllTables();
+  }
+}
+
+function rmPeriod(i) {
+  if (FA.periods.length<=1) { toast('Need at least one period','error'); return; }
+  FA.periods.splice(i,1);
+  ['income','balance','cashflow'].forEach(k => FA.tableData[k].forEach(r => r.splice(i+1,1)));
+  renderPeriodTags(); renderAllTables();
+}
+
+const TBLMAP = {income:'incTbl', balance:'balTbl', cashflow:'cfTbl'};
+
+function renderTbl(key) {
+  const data = FA.tableData[key];
+  let h = '<thead><tr><th>Account Name</th>';
+  FA.periods.forEach(p => h += `<th style="text-align:right">${p}</th>`);
+  h += '<th></th></tr></thead><tbody>';
+  data.forEach((row,ri) => {
+    h += '<tr>';
+    h += `<td><input class="inp" style="border:none;background:transparent;text-align:left;font-size:12px" value="${esc(row[0])}" onchange="FA.tableData.${key}[${ri}][0]=this.value"></td>`;
+    FA.periods.forEach((_,pi) => {
+      h += `<td><input type="number" style="border:none;background:transparent;font-size:12px;text-align:right;width:110px" value="${row[pi+1]||0}" onchange="FA.tableData.${key}[${ri}][${pi+1}]=Number(this.value)"></td>`;
+    });
+    h += `<td><button onclick="rmRow('${key}',${ri})" style="background:none;border:none;cursor:pointer;color:#cbd5e1;font-size:16px;padding:0 4px" onmouseover="this.style.color='#dc2626'" onmouseout="this.style.color='#cbd5e1'">×</button></td>`;
+    h += '</tr>';
+  });
+  h += '</tbody>';
+  document.getElementById(TBLMAP[key]).innerHTML = h;
+}
+
+function renderAllTables() { ['income','balance','cashflow'].forEach(renderTbl); }
+
+function addRow(key) {
+  const row = ['New Account']; FA.periods.forEach(()=>row.push(0));
+  FA.tableData[key].push(row); renderTbl(key);
+}
+
+function rmRow(key, i) { FA.tableData[key].splice(i,1); renderTbl(key); }
+
+function showInputTab(key, id) {
+  ['income','balance','cashflow'].forEach(k => {
+    document.getElementById('tab-'+k).classList.toggle('active', k===key);
+    document.getElementById('tab-'+k+'-c').classList.toggle('active', k===key);
+  });
+}
+
+function loadSample() {
+  FA.periods = ['FY2022','FY2023','FY2024'];
+  FA.tableData = {
+    income:[
+      ['Revenue / 營業收入',420e6,468e6,486e6],['COGS / 銷貨成本',285e6,310e6,325e6],
+      ['Gross Profit / 毛利',135e6,158e6,161e6],['Selling Expense / 銷售費用',21e6,24e6,26e6],
+      ['GA Expense / 管理費用',18e6,21e6,22e6],['Depreciation & Amortization',12e6,14e6,15e6],
+      ['EBIT / 營業利益',42e6,51e6,48e6],['Interest Expense / 利息費用',7e6,8e6,9e6],
+      ['EBT / 稅前淨利',35e6,43e6,39e6],['Income Tax / 所得稅',7e6,8e6,8e6],
+      ['Net Income / 本期淨利',28e6,35e6,31e6],
+    ],
+    balance:[
+      ['Cash / 現金',45e6,52e6,48e6],['Accounts Receivable / 應收帳款',68e6,78e6,92e6],
+      ['Notes Receivable / 應收票據',12e6,14e6,16e6],['Inventory / 存貨',55e6,62e6,75e6],
+      ['Current Assets / 流動資產',195e6,225e6,248e6],['Fixed Assets / 固定資產',145e6,155e6,162e6],
+      ['Total Assets / 總資產',380e6,425e6,458e6],['Accounts Payable / 應付帳款',42e6,48e6,52e6],
+      ['Short-term Debt / 短期借款',65e6,70e6,75e6],['Current Liabilities / 流動負債',138e6,152e6,165e6],
+      ['Long-term Debt / 長期借款',80e6,88e6,92e6],['Current Portion LTD',15e6,18e6,20e6],
+      ['Total Liabilities / 總負債',238e6,265e6,295e6],['Total Equity / 股東權益',142e6,160e6,163e6],
+    ],
+    cashflow:[
+      ['Operating Cash Flow',38e6,44e6,31e6],['Investing Cash Flow',-18e6,-22e6,-25e6],
+      ['Financing Cash Flow',-12e6,-15e6,-18e6],['CAPEX / 資本支出',18e6,22e6,25e6],
+    ]
+  };
+  renderPeriodTags(); renderAllTables();
+  toast('Sample data loaded (Taiwan Manufacturer ~NT$486M revenue)', 'success');
+}
+
+function showJSONModal() {
+  document.getElementById('jsonModal').style.display='flex';
+}
+
+function closeModal() { document.getElementById('jsonModal').style.display='none'; }
+
+function applyJSON() {
+  try {
+    const data = JSON.parse(document.getElementById('jsonInput').value);
+    const periods = Object.keys(data).sort();
+    FA.periods = periods;
+    const allAcc = new Set();
+    periods.forEach(p => Object.keys(data[p]).forEach(k => allAcc.add(k)));
+    const rows = [...allAcc].map(acc => { const r=[acc]; periods.forEach(p=>r.push(data[p][acc]||0)); return r; });
+    FA.tableData.income = rows.slice(0, Math.ceil(rows.length/3));
+    FA.tableData.balance = rows.slice(Math.ceil(rows.length/3), Math.ceil(2*rows.length/3));
+    FA.tableData.cashflow = rows.slice(Math.ceil(2*rows.length/3));
+    document.getElementById('preMapped').checked = true;
+    renderPeriodTags(); renderAllTables();
+    closeModal(); toast('Imported '+rows.length+' accounts', 'success');
+  } catch(e) { toast('Invalid JSON: '+e.message, 'error'); }
+}
+
+function buildPayload() {
+  const data = {};
+  FA.periods.forEach((p,pi) => {
+    data[p] = {};
+    ['income','balance','cashflow'].forEach(k => {
+      FA.tableData[k].forEach(row => {
+        if (row[0] && row[pi+1]!==undefined && row[pi+1]!==0) data[p][row[0]] = Number(row[pi+1]);
+      });
+    });
+  });
+  return data;
+}
+
+// ═══════════════════════════════════════════════════════
+// RUN ANALYSIS
+// ═══════════════════════════════════════════════════════
+async function runAnalysis() {
+  const btn=document.getElementById('runBtn'), txt=document.getElementById('runTxt'), spin=document.getElementById('runSpin');
+  const prog=document.getElementById('runProg'), pbar=document.getElementById('runProgBar'), ptxt=document.getElementById('runProgTxt');
+  btn.disabled=true; spin.style.display='inline-block'; txt.textContent='Analyzing...';
+  prog.style.display='block';
+  const steps=[[20,'Mapping accounts...'],[45,'Computing 60+ financial ratios...'],[70,'Detecting anomalies...'],[85,'Generating rating...'],[100,'Complete!']];
+  let si=0;
+  const iv = setInterval(()=>{ if(si<steps.length){pbar.style.width=steps[si][0]+'%';ptxt.textContent=steps[si][1];si++;}else clearInterval(iv); }, 700);
+  try {
+    const inclFc = document.getElementById('inclForecast').checked;
+    const payload = {
+      tenant_id:'default', case_id:FA.caseId,
+      company_name: document.getElementById('companyName').value||'Unknown',
+      industry: document.getElementById('industryInp').value||'General',
+      industry_code: document.getElementById('indCode').value||null,
+      locale: FA.locale, language: document.getElementById('langSel').value,
+      already_mapped: document.getElementById('preMapped').checked,
+      financial_data: buildPayload(),
+    };
+    if (inclFc) {
+      payload.forecast = {
+        enabled:true, mode:'term_loan',
+        forecast_years: parseInt(document.getElementById('fcYears').value)||5,
+        loan_structure:{
+          amount:parseFloat(document.getElementById('loanAmt').value),
+          currency: LOCALE_CFG[FA.locale]?.sym||'USD',
+          interest_rate:parseFloat(document.getElementById('loanRate').value)/100,
+          tenor_years:parseInt(document.getElementById('loanTenor').value),
+          repayment_type:document.getElementById('repayType').value,
+          grace_period_months:parseInt(document.getElementById('graceMo').value)||0,
+        }
+      };
+    }
+    const res = await fetch('/plugins/financial-analysior/run', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)
+    });
+    if (!res.ok) { const e=await res.json(); throw new Error(e.detail||'Analysis failed'); }
+    FA.result = await res.json();
+    clearInterval(iv); pbar.style.width='100%'; ptxt.textContent='✓ Analysis complete!';
+    populateAll();
+    toast('Analysis complete ✓', 'success');
+    setTimeout(()=>goSec('analysis'), 800);
+  } catch(e) {
+    clearInterval(iv); ptxt.textContent='✗ '+e.message;
+    toast('Error: '+e.message, 'error');
+  } finally {
+    btn.disabled=false; spin.style.display='none'; txt.textContent='🚀 Run Full Analysis';
+    setTimeout(()=>prog.style.display='none', 3000);
+  }
+}
+
+function populateAll() {
+  if (!FA.result) return;
+  popMapping(); popAnalysis(); popAnomaly(); popRating();
+  if (FA.result.forecast) { FA.fcResult = FA.result.forecast; renderFcResults(FA.result.forecast); }
+}
+
+// ═══════════════════════════════════════════════════════
+// MAPPING
+// ═══════════════════════════════════════════════════════
+let allMapDetails = [];
+function popMapping() {
+  const mr = FA.result?.mapping_report;
+  if (!mr) return;
+  document.getElementById('mapStats').innerHTML = [
+    {l:'Total',v:mr.total_accounts,c:'text-slate-700'},
+    {l:'Auto',v:mr.auto_mapped,c:'text-green-600'},
+    {l:'AI Inferred',v:mr.ai_inferred,c:'text-blue-600'},
+    {l:'Needs Review',v:mr.pending_review,c:'text-amber-600'},
+    {l:'Unmapped',v:mr.unmapped,c:'text-red-600'},
+  ].map(s=>`<div class="stat-card text-center"><div class="text-2xl font-bold ${s.c}">${s.v}</div><div class="text-xs text-slate-500 mt-0.5">${s.l}</div></div>`).join('');
+  allMapDetails = mr.details || [];
+  filterMap('all');
+}
+
+function filterMap(f) {
+  const data = f==='all' ? allMapDetails : allMapDetails.filter(d=>d.status===f);
+  document.getElementById('mapBody').innerHTML = data.map((d,i) => {
+    const smap = {auto:'badge-green',ai_inferred:'badge-blue',pending_review:'badge-yellow',unmapped:'badge-red'};
+    const slabel = {auto:'Auto',ai_inferred:'AI Inferred',pending_review:'Needs Review',unmapped:'Unmapped'};
+    const conf = Math.round((d.confidence||0)*100);
+    const cc = conf>=90?'val-good':conf>=70?'val-warn':'val-bad';
+    const action = (d.status==='pending_review'||d.status==='unmapped')
+      ? `<select class="inp" style="font-size:11px;padding:3px 20px 3px 6px;min-width:150px" onchange="overrideMap(${i},this.value)">
+          <option value="">Select...</option>${STD_CODES.map(c=>`<option value="${c}"${d.mapped_to===c?' selected':''}>${c}</option>`).join('')}</select>`
+      : '—';
+    return `<tr>
+      <td class="font-mono text-xs">${esc(d.raw_name||'')}</td>
+      <td class="text-xs text-slate-400">${d.period||''}</td>
+      <td class="font-semibold text-xs">${d.mapped_to||'—'}</td>
+      <td class="${cc} font-semibold">${conf}%</td>
+      <td><span class="badge badge-gray">${d.method||'—'}</span></td>
+      <td><span class="badge ${smap[d.status]||'badge-gray'}">${slabel[d.status]||d.status}</span></td>
+      <td>${action}</td>
+    </tr>`;
+  }).join('')||'<tr><td colspan="7" class="text-center text-slate-400 py-6">No mapping data available</td></tr>';
+}
+
+function overrideMap(i, code) { if (allMapDetails[i]) { allMapDetails[i].mapped_to=code; allMapDetails[i].status='auto'; } }
+
+// ═══════════════════════════════════════════════════════
+// RATIOS
+// ═══════════════════════════════════════════════════════
+const RMETA = {
+  DSCR:{n:'Debt Service Coverage',f:'x',t:[1.25,1.0],d:'h'},ICR:{n:'Interest Coverage',f:'x',t:[3,1.5],d:'h'},
+  FCCR:{n:'Fixed Charge Coverage',f:'x',t:[1.25,1.0],d:'h'},CURRENT_RATIO:{n:'Current Ratio',f:'x',t:[1.5,1.0],d:'h'},
+  QUICK_RATIO:{n:'Quick Ratio',f:'x',t:[1.2,0.8],d:'h'},CASH_RATIO:{n:'Cash Ratio',f:'x',t:[0.5,0.2],d:'h'},
+  DEBT_RATIO:{n:'Debt Ratio',f:'%',t:[50,70],d:'l'},NET_DEBT_RATIO:{n:'Net Debt Ratio',f:'%',t:[40,65],d:'l'},
+  NET_LEVERAGE:{n:'Net Debt/EBITDA',f:'x',t:[3,5],d:'l'},LT_DEBT_RATIO:{n:'LT Debt Ratio',f:'%',t:[30,50],d:'l'},
+  GROSS_MARGIN:{n:'Gross Margin',f:'%',t:[25,10],d:'h'},EBITDA_MARGIN:{n:'EBITDA Margin',f:'%',t:[15,5],d:'h'},
+  EBIT_MARGIN:{n:'EBIT Margin',f:'%',t:[10,3],d:'h'},NET_MARGIN:{n:'Net Profit Margin',f:'%',t:[8,2],d:'h'},
+  ROA:{n:'Return on Assets',f:'%',t:[8,3],d:'h'},ROE:{n:'Return on Equity',f:'%',t:[15,5],d:'h'},
+  ROIC:{n:'Return on Inv. Capital',f:'%',t:[12,5],d:'h'},SELLING_RATIO:{n:'Selling Exp Ratio',f:'%',t:[15,25],d:'l'},
+  GA_RATIO:{n:'G&A Expense Ratio',f:'%',t:[10,20],d:'l'},RD_RATIO:{n:'R&D Ratio',f:'%',d:'n'},
+  OPEX_RATIO:{n:'OpEx Ratio',f:'%',t:[25,40],d:'l'},CORE_EBIT_MARGIN:{n:'Core EBIT Margin',f:'%',t:[8,2],d:'h'},
+  AR_DAYS:{n:'AR Days',f:'days',t:[60,90],d:'l'},AR_TURNOVER:{n:'AR Turnover',f:'x',t:[6,3],d:'h'},
+  INV_DAYS:{n:'Inventory Days',f:'days',t:[45,90],d:'l'},INV_TURNOVER:{n:'Inv Turnover',f:'x',t:[8,4],d:'h'},
+  AP_DAYS:{n:'AP Days',f:'days',d:'n'},CCC:{n:'Cash Conv. Cycle',f:'days',t:[60,90],d:'l'},
+  ASSET_TURNOVER:{n:'Asset Turnover',f:'x',t:[1.0,0.5],d:'h'},FA_TURNOVER:{n:'Fixed Asset Turnover',f:'x',t:[2,1],d:'h'},
+  WC_TURNOVER:{n:'WC Turnover',f:'x',d:'n'},WC_TO_REV:{n:'WC to Revenue',f:'x',d:'n'},
+  REV_YOY:{n:'Revenue YoY Growth',f:'%',t:[5,0],d:'h'},EBITDA_YOY:{n:'EBITDA YoY Growth',f:'%',t:[5,0],d:'h'},
+  NI_YOY:{n:'Net Income YoY',f:'%',t:[5,0],d:'h'},OCF_YOY:{n:'OCF YoY Growth',f:'%',t:[5,0],d:'h'},
+  EQUITY_YOY:{n:'Equity YoY Growth',f:'%',t:[5,-10],d:'h'},REV_CAGR_3Y:{n:'Revenue 3Y CAGR',f:'%',t:[5,0],d:'h'},
+  EBITDA_CAGR_3Y:{n:'EBITDA 3Y CAGR',f:'%',t:[5,0],d:'h'},
+  GROSS_MARGIN_TREND:{n:'Gross Margin Trend',f:'trend',d:'n'},NET_MARGIN_TREND:{n:'Net Margin Trend',f:'trend',d:'n'},
+  EQUITY_MULTIPLIER:{n:'Equity Multiplier',f:'x',t:[3,5],d:'l'},INTEREST_BEARING_RATIO:{n:'IB Debt Ratio',f:'x',t:[0.4,0.6],d:'l'},
+  ST_DEBT_RATIO:{n:'ST Debt / Total Debt',f:'x',t:[0.5,0.7],d:'l'},NET_DEBT:{n:'Net Debt',f:'currency',d:'l'},
+  NET_DEBT_EBITDA:{n:'Net Debt/EBITDA',f:'x',t:[3,5],d:'l'},GROSS_LEVERAGE:{n:'Gross Leverage',f:'x',t:[3,5],d:'l'},
+  DEBT_TO_EQUITY:{n:'Debt to Equity',f:'x',t:[1,2],d:'l'},TANGIBLE_NET_WORTH:{n:'Tangible Net Worth',f:'currency',d:'h'},
+  CF_CONVERSION:{n:'CF Conversion (OCF/EBITDA)',f:'x',t:[0.8,0.6],d:'h'},FCF:{n:'Free Cash Flow',f:'currency',d:'h'},
+  FCF_MARGIN:{n:'FCF Margin',f:'%',t:[5,0],d:'h'},FCF_TO_DEBT:{n:'FCF / IB Debt',f:'x',t:[0.15,0.05],d:'h'},
+  OCF_TO_NI:{n:'OCF / Net Income',f:'x',t:[1.0,0.7],d:'h'},CAPEX_INTENSITY:{n:'CAPEX Intensity',f:'%',t:[10,20],d:'l'},
+  MAINTENANCE_CAPEX:{n:'Maintenance CAPEX (proxy)',f:'%',d:'n'},GROWTH_CAPEX:{n:'Growth CAPEX',f:'currency',d:'n'},
+};
+
+const CAT_LABELS = {
+  debt_service:'償債能力 · Debt Service',profitability:'盈利能力 · Profitability',
+  efficiency:'營運效率 · Efficiency',growth:'增長趨勢 · Growth',
+  capital_structure:'資本結構 · Capital Structure',cash_flow_quality:'現金流品質 · Cash Flow',
+  custom:'自定義指標 · Custom'
+};
+
+function vcls(v, meta) {
+  if (!meta||meta.d==='n'||v==null||typeof v==='string') return 'val-n';
+  const {t,d}=meta; if(!t) return 'val-n';
+  if (d==='h') return v>=t[0]?'val-good':v>=t[1]?'val-warn':'val-bad';
+  if (d==='l') return v<=t[0]?'val-good':v<=t[1]?'val-warn':'val-bad';
+  return 'val-n';
+}
+
+function popAnalysis() {
+  if (!FA.result) return;
+  const periods = FA.result.analysis_periods||[];
+  const cats = Object.keys(FA.result.financial_ratios||{});
+  // Build tab bar
+  document.getElementById('ratioTabRow').innerHTML = cats.map(c =>
+    `<button class="tab-btn${c===FA.curRatioTab?' active':''}" onclick="showRatioTab('${c}')" id="rtab-${c}">${(CAT_LABELS[c]||c).split('·')[0].trim()}</button>`
+  ).join('');
+  showRatioTab(FA.curRatioTab);
+}
+
+function showRatioTab(cat) {
+  FA.curRatioTab = cat;
+  document.querySelectorAll('[id^="rtab-"]').forEach(b => b.classList.toggle('active', b.id==='rtab-'+cat));
+  const ratios = FA.result?.financial_ratios;
+  if (!ratios) return;
+  const periods = FA.result.analysis_periods||[];
+  const catData = ratios[cat]||{};
+  if (!Object.keys(catData).length) {
+    document.getElementById('ratioContent').innerHTML = `<div class="text-center text-slate-400 py-8">No ${cat} data</div>`;
+    return;
+  }
+  let h = `<div class="text-sm font-semibold text-slate-500 mb-3">${CAT_LABELS[cat]||cat}</div>`;
+  h += '<div class="overflow-x-auto"><table class="rtable"><thead><tr><th style="min-width:200px">Indicator</th><th>Code</th>';
+  periods.forEach(p => h+=`<th class="text-right">${p}</th>`);
+  h += '<th>Formula</th></tr></thead><tbody>';
+  Object.entries(catData).forEach(([code, pd]) => {
+    const m = RMETA[code]||{};
+    h += '<tr>';
+    h += `<td class="font-semibold text-sm">${m.n||code}</td>`;
+    h += `<td><span class="badge badge-gray text-xs">${code}</span></td>`;
+    periods.forEach(p => {
+      const v = pd[p]?.value;
+      h += `<td class="text-right ${vcls(v,m)}">${fmtV(v,m.f||'x')}</td>`;
+    });
+    const lastP = periods[periods.length-1];
+    const formula = pd[lastP]?.formula||'—';
+    h += `<td class="text-xs text-slate-400 font-mono" style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(formula)}">${esc(formula)}</td>`;
+    h += '</tr>';
+  });
+  h += '</tbody></table></div>';
+  document.getElementById('ratioContent').innerHTML = h;
+}
+
+// ═══════════════════════════════════════════════════════
+// ANOMALY
+// ═══════════════════════════════════════════════════════
+function popAnomaly() {
+  const anomalies = FA.result?.anomaly_flags||[];
+  const el = document.getElementById('anomalyContent');
+  if (!anomalies.length) {
+    el.innerHTML = `<div class="card text-center py-10">
+      <div style="font-size:48px">✅</div>
+      <div class="font-bold text-green-700 text-xl mt-3">No Anomalies Detected</div>
+      <div class="text-slate-500 text-sm mt-2">All 12 anomaly rule checks passed across analysis periods.</div>
+    </div>`; return;
+  }
+  const hi=anomalies.filter(a=>a.severity==='high').length;
+  const md=anomalies.filter(a=>a.severity==='medium').length;
+  el.innerHTML = `<div class="grid grid-cols-3 gap-3 mb-4">
+    <div class="stat-card text-center"><div class="text-3xl font-bold text-red-600">${hi}</div><div class="text-xs text-slate-500 mt-1">High Severity</div></div>
+    <div class="stat-card text-center"><div class="text-3xl font-bold text-amber-600">${md}</div><div class="text-xs text-slate-500 mt-1">Medium Severity</div></div>
+    <div class="stat-card text-center"><div class="text-3xl font-bold text-slate-700">${anomalies.length}</div><div class="text-xs text-slate-500 mt-1">Total Anomalies</div></div>
+  </div>`
+  + anomalies.map(a=>`
+  <div class="anomaly-card anomaly-${a.severity}">
+    <div class="flex items-center justify-between mb-2 flex-wrap gap-2">
+      <div class="flex items-center gap-2">
+        <span class="badge badge-${a.severity==='high'?'red':'yellow'}">${a.severity.toUpperCase()}</span>
+        <span class="font-bold text-slate-800 text-sm">${esc(a.anomaly_type||'')}</span>
+        <span class="text-slate-500 text-xs">${esc(a.anomaly_type_en||'')}</span>
+      </div>
+      <span class="font-mono text-xs text-slate-400">Period: ${a.period}</span>
+    </div>
+    <div class="grid grid-cols-2 gap-3 mb-3">
+      <div>
+        <div class="text-xs font-semibold text-slate-500 mb-1">Data Points</div>
+        <div class="bg-slate-50 rounded-lg p-2 text-xs font-mono space-y-0.5">
+          ${Object.entries(a.data_points||{}).map(([k,v])=>`<div><span class="text-slate-400">${k}:</span> <span class="font-bold">${esc(String(v))}</span></div>`).join('')}
+        </div>
+      </div>
+      <div>${a.possible_explanations?.length?`
+        <div class="text-xs font-semibold text-slate-500 mb-1">Possible Explanations</div>
+        <ul class="text-xs text-slate-700 space-y-1 list-disc list-inside">
+          ${a.possible_explanations.map(e=>`<li>${esc(e)}</li>`).join('')}
+        </ul>`:''}
+      </div>
+    </div>
+    ${a.analyst_questions?.length?`
+    <div class="bg-amber-50 rounded-lg p-3">
+      <div class="text-xs font-semibold text-amber-700 mb-1">🔍 Follow-up Questions for Management</div>
+      <ul class="text-xs text-amber-800 space-y-1 list-disc list-inside">
+        ${a.analyst_questions.map(q=>`<li>${esc(q)}</li>`).join('')}
+      </ul>
+    </div>`:''}
+  </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+// FORECAST
+// ═══════════════════════════════════════════════════════
+async function runForecast() {
+  const btn=document.getElementById('fcBtn'), txt=document.getElementById('fcTxt'), spin=document.getElementById('fcSpin');
+  btn.disabled=true; spin.style.display='inline-block'; txt.textContent='Building...';
+  // Use mapped data from analysis if available, else raw
+  let fd = buildPayload();
+  if (FA.result?.mapping_report?.details?.length) {
+    const details = FA.result.mapping_report.details;
+    FA.result.analysis_periods?.forEach(p => {
+      fd[p] = {};
+      details.filter(d=>d.period===p&&d.mapped_to&&d.value!=null).forEach(d=>{ fd[p][d.mapped_to]=d.value; });
+    });
+  }
+  const payload = {
+    locale: FA.locale,
+    financial_data: fd,
+    forecast_config: {
+      enabled:true, mode:'term_loan',
+      forecast_years: parseInt(document.getElementById('fcYears').value)||5,
+      loan_structure: {
+        amount: parseFloat(document.getElementById('loanAmt').value)||50e6,
+        currency: LOCALE_CFG[FA.locale]?.sym||'USD',
+        interest_rate: parseFloat(document.getElementById('loanRate').value)/100||0.035,
+        tenor_years: parseInt(document.getElementById('loanTenor').value)||5,
+        repayment_type: document.getElementById('repayType').value,
+        grace_period_months: parseInt(document.getElementById('graceMo').value)||0,
+      }
+    }
+  };
+  try {
+    const res = await fetch('/plugins/financial-analysior/forecast', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)
+    });
+    if (!res.ok) { const e=await res.json(); throw new Error(e.detail); }
+    FA.fcResult = await res.json();
+    renderFcResults(FA.fcResult);
+    toast('Forecast complete ✓', 'success');
+  } catch(e) { toast('Forecast error: '+e.message, 'error'); }
+  finally { btn.disabled=false; spin.style.display='none'; txt.textContent='🔮 Build Forecast'; }
+}
+
+function renderFcResults(data) {
+  document.getElementById('fcResults').style.display = 'block';
+  const sym = LOCALE_CFG[FA.locale]?.sym||'';
+  // Repayment schedule
+  document.getElementById('repayBody').innerHTML = (data.repayment_schedule||[]).map(s=>`
+    <tr class="${s.in_grace?'bg-blue-50':''}">
+      <td class="font-semibold">${s.year}${s.in_grace?' <span class="badge badge-blue" style="font-size:10px">Grace</span>':''}</td>
+      <td class="text-right">${sym}${fmtN(s.opening_balance)}</td>
+      <td class="text-right font-semibold">${sym}${fmtN(s.principal)}</td>
+      <td class="text-right">${sym}${fmtN(s.interest)}</td>
+      <td class="text-right font-bold">${sym}${fmtN(s.total_payment)}</td>
+      <td class="text-right">${sym}${fmtN(s.closing_balance)}</td>
+    </tr>`).join('');
+
+  // Assumptions panel
+  if (data.assumptions_panel) renderAssumptions(data.assumptions_panel);
+
+  // DSCR chart & table
+  const sc = data.scenarios;
+  const base = sc?.base?.dscr_curve||{};
+  const stress = sc?.stress?.dscr_curve||{};
+  const extreme = sc?.extreme?.dscr_curve||{};
+  const years = Object.keys(base);
+
+  if (FA.dscrChart) { FA.dscrChart.destroy(); FA.dscrChart=null; }
+  FA.dscrChart = new Chart(document.getElementById('dscrChart').getContext('2d'), {
+    type:'line',
+    data:{
+      labels:years,
+      datasets:[
+        {label:'Base',data:years.map(y=>base[y]?.dscr),borderColor:'#1e40af',backgroundColor:'rgba(30,64,175,0.08)',fill:true,tension:.3,pointRadius:5},
+        {label:'Stress (-20% Rev)',data:years.map(y=>stress[y]?.dscr),borderColor:'#d97706',borderDash:[5,3],tension:.3,pointRadius:4},
+        {label:'Extreme (-40% Rev)',data:years.map(y=>extreme[y]?.dscr),borderColor:'#dc2626',borderDash:[2,2],tension:.3,pointRadius:4},
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{position:'top'}},
+      scales:{y:{title:{display:true,text:'DSCR'},min:0,
+        grid:{color:ctx=>ctx.tick.value===1.0?'rgba(220,38,38,.3)':ctx.tick.value===1.25?'rgba(217,119,6,.3)':'#f1f5f9'}
+      }}
+    }
+  });
+
+  document.getElementById('dscrBody').innerHTML = years.map(y=>{
+    const b=base[y], s=stress[y], e=extreme[y];
+    const cls=d=>!d?'':d<1.0?'val-bad':d<1.25?'val-warn':'val-good';
+    const ico=st=>st==='green'?'🟢':st==='yellow'?'🟡':'🔴';
+    return `<tr>
+      <td class="font-semibold">${y}</td>
+      <td class="text-right ${cls(b?.dscr)}">${b?.dscr?.toFixed(2)||'—'}x</td>
+      <td>${ico(b?.status)}</td>
+      <td class="text-right ${cls(s?.dscr)}">${s?.dscr?.toFixed(2)||'—'}x</td>
+      <td>${ico(s?.status)}</td>
+      <td class="text-right ${cls(e?.dscr)}">${e?.dscr?.toFixed(2)||'—'}x</td>
+      <td>${ico(e?.status)}</td>
+    </tr>`;
+  }).join('');
+
+  // Tornado
+  const tornado = data.sensitivity?.tornado||[];
+  if (tornado.length) {
+    if (FA.tornadoChart) { FA.tornadoChart.destroy(); FA.tornadoChart=null; }
+    FA.tornadoChart = new Chart(document.getElementById('tornadoChart').getContext('2d'),{
+      type:'bar',
+      data:{
+        labels:tornado.map(t=>t.label),
+        datasets:[
+          {label:'Downside',data:tornado.map(t=>(t.low_dscr||0)-(t.base_min_dscr||0)),backgroundColor:'rgba(220,38,38,.3)',borderColor:'#dc2626',borderWidth:1},
+          {label:'Upside',data:tornado.map(t=>(t.high_dscr||0)-(t.base_min_dscr||0)),backgroundColor:'rgba(22,163,74,.3)',borderColor:'#16a34a',borderWidth:1},
+        ]
+      },
+      options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{position:'top'}},
+        scales:{x:{title:{display:true,text:'Change in Minimum DSCR'}}}}
+    });
+    document.getElementById('tornadoCard').style.display='block';
+  }
+
+  // Heatmap
+  const hm = data.sensitivity?.heatmap;
+  if (hm) { renderHeatmap(hm); document.getElementById('hmCard').style.display='block'; }
+
+  // Narrative
+  if (data.narrative) {
+    const n=data.narrative;
+    document.getElementById('narrativeCard').style.display='block';
+    document.getElementById('narrativeContent').innerHTML = `
+      <div class="bg-slate-50 rounded-xl p-4 text-sm text-slate-700 mb-3">${esc(n.summary||'')}</div>
+      ${n.key_risk_drivers?.length?`<div class="mb-3"><div class="text-xs font-semibold text-slate-500 mb-1">Key Risk Drivers</div><ul class="text-sm list-disc list-inside text-slate-700 space-y-1">${n.key_risk_drivers.map(r=>`<li>${esc(r)}</li>`).join('')}</ul></div>`:''}
+      ${n.stress_conclusion?`<div class="bg-amber-50 rounded-xl p-3 text-sm text-amber-800 mb-3">⚠️ ${esc(n.stress_conclusion)}</div>`:''}
+      ${n.covenant_suggestions?.length?`<div><div class="text-xs font-semibold text-slate-500 mb-1">Covenant Suggestions</div><ul class="text-sm list-disc list-inside text-slate-700 space-y-1">${n.covenant_suggestions.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div>`:''}`;
+  }
+}
+
+function renderAssumptions(ap) {
+  const fmtA = v=>v==null?'—':typeof v==='number'?(Math.abs(v)<=1?(v*100).toFixed(1)+'%':v.toFixed(1)):String(v);
+  let h='<div class="grid grid-cols-2 gap-6"><div>';
+  h+='<div class="text-xs font-bold text-slate-500 uppercase mb-2">P&L Assumptions</div>';
+  h+='<table class="w-full text-sm"><thead><tr><th class="text-left text-xs text-slate-400 pb-1">Variable</th><th class="text-right text-xs text-slate-400 pb-1">Default</th><th class="text-right text-xs text-slate-400 pb-1">Override</th></tr></thead><tbody>';
+  Object.entries(ap.income_statement||{}).forEach(([code,p])=>{
+    if(typeof p!=='object'||!('default' in p)) return;
+    h+=`<tr class="${p.locked?'opacity-40':''}"><td class="py-1 text-slate-700">${p.label||code}</td><td class="py-1 text-right text-slate-500 text-xs">${fmtA(p.default)}</td>
+    <td class="py-1 text-right">${p.locked?'<span class="badge badge-gray text-xs">Locked</span>':`<input type="number" step="0.01" data-s="income_statement" data-c="${code}" class="inp text-right text-xs py-1" style="width:90px" placeholder="${fmtA(p.default)}">`}</td></tr>`;
+  });
+  h+='</tbody></table></div><div>';
+  h+='<div class="text-xs font-bold text-slate-500 uppercase mb-2">Balance Sheet Drivers</div>';
+  h+='<table class="w-full text-sm"><thead><tr><th class="text-left text-xs text-slate-400 pb-1">Variable</th><th class="text-right text-xs text-slate-400 pb-1">Default</th><th class="text-right text-xs text-slate-400 pb-1">Override</th></tr></thead><tbody>';
+  Object.entries(ap.balance_sheet||{}).forEach(([code,p])=>{
+    if(typeof p!=='object'||!('default' in p)) return;
+    h+=`<tr><td class="py-1 text-slate-700">${p.label||code}</td><td class="py-1 text-right text-slate-500 text-xs">${fmtA(p.default)}</td>
+    <td class="py-1 text-right"><input type="number" step="0.1" data-s="balance_sheet" data-c="${code}" class="inp text-right text-xs py-1" style="width:90px" placeholder="${fmtA(p.default)}"></td></tr>`;
+  });
+  h+='</tbody></table></div></div>';
+  document.getElementById('assContent').innerHTML = h;
+}
+
+async function rerunForecast() {
+  const overrides={income_statement:{},balance_sheet:{}};
+  document.querySelectorAll('[data-s][data-c]').forEach(inp=>{
+    const v=inp.value.trim();
+    if(v!==''){
+      let num=parseFloat(v);
+      const sec=inp.dataset.s, code=inp.dataset.c;
+      const p=FA.fcResult?.assumptions_panel?.[sec]?.[code];
+      if(p?.unit?.includes('%')||p?.unit?.includes('of Rev')) num=Math.abs(num)>1?num/100:num;
+      overrides[sec][code]=num;
+    }
+  });
+  const payload={
+    locale:FA.locale, financial_data:buildPayload(),
+    forecast_config:{
+      forecast_years:parseInt(document.getElementById('fcYears').value)||5,
+      loan_structure:{
+        amount:parseFloat(document.getElementById('loanAmt').value),
+        interest_rate:parseFloat(document.getElementById('loanRate').value)/100,
+        tenor_years:parseInt(document.getElementById('loanTenor').value),
+        repayment_type:document.getElementById('repayType').value,
+        grace_period_months:parseInt(document.getElementById('graceMo').value)||0,
+      }
+    },
+    assumptions_override:overrides
+  };
+  toast('Recalculating...','info');
+  try {
+    const res=await fetch('/plugins/financial-analysior/forecast',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    FA.fcResult=await res.json(); renderFcResults(FA.fcResult); toast('Forecast updated ✓','success');
+  } catch(e){toast('Error: '+e.message,'error');}
+}
+
+function renderHeatmap(hm) {
+  const v1=hm.var1_values||[], v2=hm.var2_values||[], grid=hm.grid||[];
+  const gc=d=>{
+    if(d==null) return '#f1f5f9';
+    if(d>=1.25) return `rgba(22,163,74,${Math.min(.9,d/3)})`;
+    if(d>=1.0) return `rgba(217,119,6,${.4+(d-1)*1.5})`;
+    return `rgba(220,38,38,${Math.min(1,1.2-d)})`;
+  };
+  const tc=d=>d&&d<1.25?'#fff':'#1e293b';
+  let h='<div class="overflow-x-auto"><table style="border-collapse:collapse"><thead><tr>';
+  h+=`<th style="padding:6px 10px;font-size:11px;color:#64748b">${(hm.var1||'').replace(/_/g,' ')} \\ ${(hm.var2||'').replace(/_/g,' ')}</th>`;
+  v2.forEach(v=>h+=`<th style="padding:6px;font-size:11px;color:#475569;min-width:58px">${(v*100).toFixed(0)}%</th>`);
+  h+='</tr></thead><tbody>';
+  v1.forEach((v,ri)=>{
+    h+=`<tr><td style="padding:6px 10px;font-size:11px;color:#475569;text-align:right;white-space:nowrap">${(v*100).toFixed(0)}%</td>`;
+    (grid[ri]||[]).forEach(cell=>{
+      h+=`<td style="background:${gc(cell)};width:58px;height:34px;text-align:center;font-size:11px;font-weight:700;color:${tc(cell)};border-radius:3px;padding:2px">${cell?.toFixed(2)||'—'}</td>`;
+    });
+    h+='</tr>';
+  });
+  h+='</tbody></table></div>';
+  h+='<div class="flex gap-4 mt-2 text-xs text-slate-500"><span>🔴 DSCR &lt;1.0 (Default Risk)</span><span>🟡 1.0–1.25 (Warning Zone)</span><span>🟢 ≥1.25 (Safe Zone)</span></div>';
+  document.getElementById('hmContent').innerHTML=h;
+}
+
+// ═══════════════════════════════════════════════════════
+// RATING
+// ═══════════════════════════════════════════════════════
+function popRating() {
+  const r=FA.result; if(!r||!r.rating_suggestion) return;
+  const rt=r.rating_suggestion;
+  const score=Math.round(rt.composite_score||0);
+  const band=rt.band||'—';
+  const ci=rt.confidence_interval||[score-4,score+4];
+  const sc=rt.breakdown||{};
+  const col=score>=70?'#16a34a':score>=50?'#d97706':'#dc2626';
+  const bars=[
+    {l:'Debt Service',k:'debt_service_score',c:'#1e40af'},
+    {l:'Profitability',k:'profitability_score',c:'#7c3aed'},
+    {l:'Cash Flow Quality',k:'cash_flow_score',c:'#0891b2'},
+    {l:'Capital Structure',k:'capital_structure_score',c:'#059669'},
+    {l:'Growth',k:'growth_score',c:'#d97706'},
+  ];
+  document.getElementById('ratingContent').innerHTML=`
+  <div class="grid grid-cols-3 gap-4 mb-4">
+    <div class="card text-center">
+      <div class="card-title">Composite Credit Score</div>
+      <div style="font-size:80px;font-weight:900;color:${col};line-height:1">${score}</div>
+      <div style="font-size:30px;font-weight:700;color:${col};margin:4px 0">${band}</div>
+      <div class="text-xs text-slate-400 mb-2">Confidence interval: [${Math.round(ci[0])}, ${Math.round(ci[1])}]</div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${score}%;background:${col}"></div></div>
+      ${rt.anomaly_penalty?`<div class="mt-2 text-xs text-amber-600">⚠ Anomaly penalty: -${rt.anomaly_penalty} pts</div>`:''}
+      <div class="mt-3 text-xs text-slate-400">Model: default_v1</div>
+    </div>
+    <div class="card col-span-2">
+      <div class="card-title">Dimension Breakdown</div>
+      <div class="space-y-3">${bars.map(b=>{
+        const v=Math.round(sc[b.k]||0);
+        return `<div><div class="flex justify-between text-sm mb-0.5"><span class="font-semibold text-slate-700">${b.l}</span><span class="font-bold" style="color:${b.c}">${v}/100</span></div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${v}%;background:${b.c}"></div></div></div>`;
+      }).join('')}</div>
+    </div>
+  </div>
+  <div class="grid grid-cols-2 gap-4 mb-4">
+    <div class="card">
+      <div class="card-title">✅ Key Positives</div>
+      ${rt.key_positives?.length?`<ul class="space-y-2">${rt.key_positives.map(p=>`<li class="flex gap-2 text-sm text-green-700"><span>✓</span><span>${esc(p)}</span></li>`).join('')}</ul>`:'<div class="text-slate-400 text-sm">No significant positives identified</div>'}
+    </div>
+    <div class="card">
+      <div class="card-title">⚠️ Key Risks</div>
+      ${rt.key_risks?.length?`<ul class="space-y-2">${rt.key_risks.map(r=>`<li class="flex gap-2 text-sm text-red-700"><span>!</span><span>${esc(r)}</span></li>`).join('')}</ul>`:'<div class="text-slate-400 text-sm">No significant risks identified</div>'}
+    </div>
+  </div>
+  <div class="card">
+    <div class="flex items-center justify-between mb-3">
+      <div class="card-title mb-0">📤 Export</div>
+      <div class="flex gap-2">
+        <button class="btn btn-primary text-sm" onclick="exportJSON()">⬇ Download Full JSON</button>
+        <button class="btn btn-secondary text-sm" onclick="copySummary()">📋 Copy Summary</button>
+      </div>
+    </div>
+    <pre class="bg-slate-50 rounded-xl p-4 text-xs text-slate-600 overflow-x-auto" style="max-height:200px">${esc(JSON.stringify({case_id:r.case_id,company:r.company_name,locale:r.locale,periods:r.analysis_periods,rating:{score,band,ci},anomalies:(r.anomaly_flags||[]).length},null,2))}</pre>
+  </div>`;
+}
+
+function exportJSON() {
+  if(!FA.result){toast('Run analysis first','error');return;}
+  const b=new Blob([JSON.stringify(FA.result,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(b);
+  a.download=`FA_${FA.caseId}.json`; a.click();
+}
+function copySummary() {
+  const r=FA.result; if(!r) return;
+  const t=`Financial Analysis Summary\nCase: ${r.case_id}\nCompany: ${r.company_name}\nLocale: ${r.locale}\nPeriods: ${r.analysis_periods?.join(', ')}\nRating: ${r.rating_suggestion?.band} (Score: ${Math.round(r.rating_suggestion?.composite_score||0)})\nAnomalies: ${r.anomaly_flags?.length||0}`;
+  navigator.clipboard.writeText(t).then(()=>toast('Copied!','success'));
+}
+
+// ═══════════════════════════════════════════════════════
+// CUSTOM INDICATORS
+// ═══════════════════════════════════════════════════════
+function showCTab(tab) {
+  ['manage','nl','excel','manual'].forEach(t=>{
+    document.getElementById('ctab-'+t).classList.toggle('active',t===tab);
+    document.getElementById('ctab-'+t+'-c').classList.toggle('active',t===tab);
+  });
+  if(tab==='manage') loadCI();
+}
+
+async function loadCI() {
+  try {
+    const res=await fetch('/plugins/financial-analysior/indicators');
+    const data=await res.json();
+    const inds=data.indicators||[];
+    document.getElementById('ciBody').innerHTML=inds.length?inds.map(i=>`<tr>
+      <td class="font-mono text-xs font-bold">${esc(i.indicator_code)}</td>
+      <td>${esc(i.indicator_name_en||'')}</td>
+      <td class="font-mono text-xs text-slate-400" style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(i.formula||'')}">${esc(i.formula||'')}</td>
+      <td>${i.unit||'—'}</td>
+      <td><span class="badge ${i.direction==='higher_better'?'badge-green':'badge-yellow'}">${i.direction==='higher_better'?'↑ Higher':'↓ Lower'}</span></td>
+      <td><span class="badge badge-gray">${i.applicable_locale||'all'}</span></td>
+      <td><button onclick="delCI('${esc(i.indicator_code)}')" class="btn btn-danger text-xs py-1 px-2">Delete</button></td>
+    </tr>`).join(''):'<tr><td colspan="7" class="text-center text-slate-400 py-6">No custom indicators yet</td></tr>';
+  } catch(e){toast('Error: '+e.message,'error');}
+}
+
+async function delCI(code) {
+  if(!confirm('Delete indicator '+code+'?')) return;
+  try {
+    const res=await fetch('/plugins/financial-analysior/indicators/'+encodeURIComponent(code),{method:'DELETE'});
+    if(res.ok){toast('Deleted ✓','success');loadCI();}
+  } catch(e){toast('Error: '+e.message,'error');}
+}
+
+async function parseNL() {
+  const txt=document.getElementById('nlInput').value.trim();
+  if(!txt){toast('Enter a description first','error');return;}
+  document.getElementById('nlTxt').textContent='Parsing...';
+  document.getElementById('nlSpin').style.display='inline-block';
+  try {
+    const res=await fetch('/plugins/financial-analysior/indicators/parse-nl',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({description:txt})});
+    const d=await res.json();
+    const el=document.getElementById('nlResult');
+    el.style.display='block';
+    const pairs=[['Code',d.indicator_code],['English Name',d.indicator_name_en],['Chinese Name',d.indicator_name_zh],['Formula',d.formula],['Unit',d.unit],['Direction',d.direction],['Threshold',d.warning_threshold],['Locale',d.applicable_locale]];
+    el.innerHTML=`<div class="bg-slate-50 rounded-xl p-4 mb-3">
+      <div class="text-xs font-bold text-slate-500 uppercase mb-2">Parsed Result (Confidence: ${Math.round((d.confidence||0)*100)}%)</div>
+      <div class="grid grid-cols-2 gap-2 text-sm">${pairs.map(([k,v])=>`<div><span class="text-slate-400 text-xs">${k}:</span><br><span class="font-semibold">${esc(String(v||'—'))}</span></div>`).join('')}</div>
+      ${d.ambiguities?.length?`<div class="mt-3 bg-amber-50 rounded p-2 text-xs text-amber-700">⚠ Ambiguities: ${d.ambiguities.map(a=>esc(a)).join(', ')}</div>`:''}
+      ${d.parsed_from?`<div class="mt-2 text-xs text-slate-500">Mapping: ${esc(d.parsed_from)}</div>`:''}
+    </div>
+    <button class="btn btn-success" onclick='confirmNL(${JSON.stringify(JSON.stringify(d)).replace(/\//g,"\\/")})'  >✓ Confirm &amp; Save</button>`;
+  } catch(e){toast('Error: '+e.message,'error');}
+  finally{document.getElementById('nlTxt').textContent='🤖 Parse with AI';document.getElementById('nlSpin').style.display='none';}
+}
+
+async function confirmNL(jsonStr) {
+  const data=JSON.parse(jsonStr);
+  try {
+    const res=await fetch('/plugins/financial-analysior/indicators',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,scope:'global',scope_id:'global'})});
+    if(res.ok){toast('Saved ✓','success');document.getElementById('nlResult').style.display='none';document.getElementById('nlInput').value='';}
+  } catch(e){toast('Error: '+e.message,'error');}
+}
+
+async function uploadXL() {
+  const file=document.getElementById('xlUpload').files[0];
+  if(!file){toast('Select a file first','error');return;}
+  const fd=new FormData(); fd.append('file',file);
+  fd.append('scope',document.getElementById('xlScope').value); fd.append('scope_id','default');
+  try {
+    const res=await fetch('/plugins/financial-analysior/indicators/upload-excel',{method:'POST',body:fd});
+    const d=await res.json(); toast(`Imported ${d.saved_count} indicators ✓`,'success'); showCTab('manage');
+  } catch(e){toast('Error: '+e.message,'error');}
+}
+
+async function saveCI() {
+  const code=document.getElementById('ci_code').value.trim();
+  const formula=document.getElementById('ci_formula').value.trim();
+  if(!code||!formula){toast('Code and Formula required','error');return;}
+  try {
+    const res=await fetch('/plugins/financial-analysior/indicators',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      indicator_code:code, indicator_name_zh:document.getElementById('ci_zh').value,
+      indicator_name_en:document.getElementById('ci_en').value, formula,
+      unit:document.getElementById('ci_unit').value, direction:document.getElementById('ci_dir').value,
+      warning_threshold:document.getElementById('ci_thresh').value, applicable_locale:document.getElementById('ci_locale').value,
+      notes:document.getElementById('ci_notes').value, scope:'global', scope_id:'global'
+    })});
+    if(res.ok){toast('Saved ✓','success');showCTab('manage');}
+  } catch(e){toast('Error: '+e.message,'error');}
+}
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+renderPeriodTags();
+renderAllTables();
+
+// Check existing LLM config
+fetch('/plugins/financial-analysior/config/llm').then(r=>r.json()).then(d=>{
+  if(d.configured){
+    document.getElementById('llmBadge').className='badge badge-green';
+    document.getElementById('llmBadge').textContent='LLM: '+d.provider;
+  }
+}).catch(()=>{});
+</script>
+</body>
+</html>

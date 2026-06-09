@@ -12,6 +12,10 @@ from pydantic import BaseModel
 
 app = FastAPI(title="CIMB Document Intelligence API")
 
+# Register Financial Analysior routes
+from financial_analysior.routes import router as fa_router
+app.include_router(fa_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],

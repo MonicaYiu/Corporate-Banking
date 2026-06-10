@@ -30,7 +30,8 @@ FRONTEND   = BASE_DIR / "frontend"
 UPLOAD_DIR.mkdir(exist_ok=True)
 RULES_DIR.mkdir(exist_ok=True)
 
-client = OpenAI(api_key=os.environ.get("OPENAI_API_KEY", ""))
+_openai_api_key = os.environ.get("OPENAI_API_KEY", "")
+client = OpenAI(api_key=_openai_api_key) if _openai_api_key else None
 MODEL  = "gpt-4o"
 
 # ─── Checklists ───────────────────────────────────────────────────────────────
@@ -145,6 +146,8 @@ def extract_text_from_pdf(path: Path) -> tuple[str, float]:
         return f"[PDF error: {e}]", 20.0
 
 def extract_text_from_image(path: Path) -> tuple[str, float]:
+    if not client:
+        return "[Image OCR unavailable: OPENAI_API_KEY not set]", 0.0
     try:
         with open(path, "rb") as f:
             img_data = base64.standard_b64encode(f.read()).decode()
@@ -275,6 +278,8 @@ def run_ocr(session_id: str):
 
 @app.post("/api/classify/{session_id}")
 def run_classification(session_id: str):
+    if not client:
+        raise HTTPException(400, "OpenAI API key not configured. Set OPENAI_API_KEY environment variable.")
     session_dir = UPLOAD_DIR / session_id
     if not session_dir.exists():
         raise HTTPException(404, "Session not found")
@@ -363,6 +368,8 @@ Respond ONLY with valid JSON:
 
 @app.post("/api/detect/{session_id}")
 def run_conflict_detection(session_id: str):
+    if not client:
+        raise HTTPException(400, "OpenAI API key not configured. Set OPENAI_API_KEY environment variable.")
     session_dir = UPLOAD_DIR / session_id
     if not session_dir.exists():
         raise HTTPException(404, "Session not found")
